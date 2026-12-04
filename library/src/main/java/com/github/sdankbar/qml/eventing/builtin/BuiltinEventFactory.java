@@ -47,6 +47,8 @@ public class BuiltinEventFactory implements EventFactory<BuiltinEventProcessor> 
 			return new RenderEvent(PERF_EVENT_ARRAY[parser.getInteger()]);
 		case "ListSelectionChangedEvent":
 			return new ListSelectionChangedEvent(parser.getBoolean(), parser.getInteger(), parser.getString());
+		case "ListFilterChangedEvent":
+			return new ListFilterChangedEvent(parser.getString(), parser.getString());
 		default:
 			return null;
 		}

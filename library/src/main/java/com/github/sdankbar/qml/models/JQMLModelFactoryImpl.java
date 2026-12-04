@@ -24,6 +24,7 @@ package com.github.sdankbar.qml.models;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,6 +43,7 @@ import com.github.sdankbar.qml.exceptions.QMLException;
 import com.github.sdankbar.qml.models.AbstractJQMLMapModel.PutMode;
 import com.github.sdankbar.qml.models.flat_tree.FlatTreeAccessor;
 import com.github.sdankbar.qml.models.flat_tree.JQMLFlatTreeModel;
+import com.github.sdankbar.qml.models.list.JQMLFilterableListViewModel;
 import com.github.sdankbar.qml.models.list.JQMLListModel;
 import com.github.sdankbar.qml.models.list.JQMLListModelImpl;
 import com.github.sdankbar.qml.models.list.JQMLListViewModel;
@@ -232,6 +234,24 @@ public class JQMLModelFactoryImpl implements JQMLModelFactory {
 		final JQMLListViewModel<K> m = new JQMLListViewModel<>(modelName, keySet, app, mode, putMode);
 		listViewModels.put(modelName, m);
 		return m;
+	}
+
+	@Override
+	@QtThread()
+	public <K extends Enum<K>> JQMLFilterableListViewModel<K> createFilterableListViewModel(final String modelName,
+			final Class<K> keyClass, final SelectionMode mode, final PutMode putMode, final K idKey,
+			final Collection<K> matchKeys) {
+		final ImmutableSet<K> userKeys = ImmutableSet.copyOf(EnumSet.allOf(keyClass));
+		return createFilterableListViewModel(modelName, userKeys, mode, putMode, idKey, matchKeys);
+	}
+
+	@Override
+	@QtThread()
+	public <K> JQMLFilterableListViewModel<K> createFilterableListViewModel(final String modelName,
+			final ImmutableSet<K> keySet, final SelectionMode mode, final PutMode putMode, final K idKey,
+			final Collection<K> matchKeys) {
+		checkForIsSelectedInKeySet(keySet);
+		return new JQMLFilterableListViewModel<>(modelName, keySet, app, mode, putMode, idKey, matchKeys);
 	}
 
 	@Override

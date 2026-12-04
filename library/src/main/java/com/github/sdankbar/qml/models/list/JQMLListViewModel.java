@@ -124,6 +124,13 @@ public class JQMLListViewModel<K> implements BuiltinEventProcessor {
 
 	private final K isSelectedKey;
 
+	/**
+	 * When true, {@link #fireSelectionEvent} still maintains the selection-count root value (so QML bindings stay
+	 * correct) but does not notify registered {@link SelectionListener}s. Used to keep bulk, non-user-driven selection
+	 * rebuilds (e.g. filtering in {@link JQMLFilterableListViewModel}) from firing spurious listener callbacks.
+	 */
+	private boolean selectionNotificationsSuppressed = false;
+
 	public JQMLListViewModel(final String modelName, final ImmutableSet<K> keys, final JQMLApplication<?> app,
 			final SelectionMode mode, final PutMode putMode) {
 		selectionMode = Objects.requireNonNull(mode, "mode is null");
@@ -189,6 +196,11 @@ public class JQMLListViewModel<K> implements BuiltinEventProcessor {
 				map.put(isSelectedKey, JVariant.FALSE);
 			}
 		}
+
+		// The is_selected values above were set directly (bypassing fireSelectionEvent), so the selection-count root
+		// value can be stale. Resync it to the actual post-assign selection so bindings on root.selectionCount are
+		// correct (e.g. after a CLEAR_SELECTION assign that dropped the previously selected row).
+		listModel.putRootValue(SELECTION_COUNT_KEY, new JVariant(getSelected().size()));
 	}
 
 	/**
@@ -226,14 +238,41 @@ public class JQMLListViewModel<K> implements BuiltinEventProcessor {
 
 	private void fireSelectionEvent(final ImmutableSet<Integer> changedIndices) {
 		if (!changedIndices.isEmpty()) {
-			final ImmutableList<Map<K, JVariant>> selected = getSelected();
-			final ImmutableList<Integer> selectedIndices = getSelectedIndices();
+			// Keep the selection-count root value current even while listener notifications are suppressed.
+			listModel.putRootValue(SELECTION_COUNT_KEY, new JVariant(getSelectedIndices().size()));
+			notifySelectionChanged(changedIndices);
+		}
+	}
 
-			listModel.putRootValue(SELECTION_COUNT_KEY, new JVariant(selected.size()));
+	/**
+	 * Enables or disables notification of registered {@link SelectionListener}s. While suppressed, selection changes
+	 * still update the model and the selection-count root value, but listeners are not invoked. Intended for bulk,
+	 * non-user-driven selection rebuilds; callers must restore the prior value in a finally block.
+	 *
+	 * @param suppressed True to suppress listener notifications.
+	 * @return The previous suppression state.
+	 */
+	public boolean setSelectionNotificationsSuppressed(final boolean suppressed) {
+		final boolean previous = selectionNotificationsSuppressed;
+		selectionNotificationsSuppressed = suppressed;
+		return previous;
+	}
 
-			for (final SelectionListener<K> l : selectionListeners) {
-				l.selectionChanged(changedIndices, selectedIndices, selected);
-			}
+	/**
+	 * Notifies registered {@link SelectionListener}s of the current selection, as a single consolidated event. Ignored
+	 * while notifications are suppressed. Intended for callers that have made a bulk selection change with
+	 * notifications suppressed and want to emit exactly one event reflecting the final state.
+	 *
+	 * @param changedIndices The indices to report as changed.
+	 */
+	public void notifySelectionChanged(final ImmutableSet<Integer> changedIndices) {
+		if (selectionNotificationsSuppressed) {
+			return;
+		}
+		final ImmutableList<Map<K, JVariant>> selected = getSelected();
+		final ImmutableList<Integer> selectedIndices = getSelectedIndices();
+		for (final SelectionListener<K> l : selectionListeners) {
+			l.selectionChanged(changedIndices, selectedIndices, selected);
 		}
 	}
 
@@ -242,6 +281,13 @@ public class JQMLListViewModel<K> implements BuiltinEventProcessor {
 	 */
 	public JQMLListModel<K> getModel() {
 		return listModel;
+	}
+
+	/**
+	 * @return The selection mode this model was created with.
+	 */
+	public SelectionMode getSelectionMode() {
+		return selectionMode;
 	}
 
 	/**

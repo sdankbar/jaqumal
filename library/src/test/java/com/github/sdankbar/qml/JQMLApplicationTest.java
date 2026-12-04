@@ -58,8 +58,8 @@ public class JQMLApplicationTest {
 		assertTrue(!list.isEmpty());
 		for (int i = 0; i < list.size(); ++i) {
 			assertTrue(list.get(i).getDpi() > 1);
-			assertTrue(list.get(i).getGeometry().getX() >= 0);
-			assertTrue(list.get(i).getGeometry().getY() >= 0);
+			// A screen's origin may be negative: Qt lays out multiple monitors in a single virtual-desktop
+			// coordinate space, so a monitor positioned left of (or above) the primary has a negative x (or y).
 			assertTrue(list.get(i).getGeometry().getWidth() > 0);
 			assertTrue(list.get(i).getGeometry().getHeight() > 0);
 		}

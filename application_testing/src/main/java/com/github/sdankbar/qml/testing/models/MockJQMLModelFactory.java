@@ -24,6 +24,7 @@ package com.github.sdankbar.qml.testing.models;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -40,6 +41,7 @@ import com.github.sdankbar.qml.exceptions.QMLException;
 import com.github.sdankbar.qml.models.AbstractJQMLMapModel.PutMode;
 import com.github.sdankbar.qml.models.JQMLMapPool;
 import com.github.sdankbar.qml.models.flat_tree.JQMLFlatTreeModel;
+import com.github.sdankbar.qml.models.list.JQMLFilterableListViewModel;
 import com.github.sdankbar.qml.models.list.JQMLListModel;
 import com.github.sdankbar.qml.models.list.JQMLListViewModel;
 import com.github.sdankbar.qml.models.list.JQMLListViewModel.SelectionMode;
@@ -56,6 +58,7 @@ public class MockJQMLModelFactory implements JQMLModelFactory {
 	private final Map<String, JQMLSingletonModel<?>> singletonModels = new HashMap<>();
 	private final Map<String, JQMLListModel<?>> listModels = new HashMap<>();
 	private final Map<String, JQMLListViewModel<?>> listViewModels = new HashMap<>();
+	private final Map<String, JQMLFilterableListViewModel<?>> filterableListViewModels = new HashMap<>();
 	private final Map<String, JQMLTableModel<?>> tableModels = new HashMap<>();
 	private final Set<String> modelNames = new HashSet<>();
 
@@ -156,10 +159,24 @@ public class MockJQMLModelFactory implements JQMLModelFactory {
 		return Optional.ofNullable((JQMLListViewModel<K>) listViewModels.get(name));
 	}
 
+	/**
+	 * Returns the filterable list view model registered under the given name, letting tests drive the filter
+	 * (setFilterText/clearFilter) the same way the paired JFilterableListView QML would at runtime.
+	 *
+	 * @param name The model name.
+	 * @param <K>  The role key type.
+	 * @return The filterable model, or empty if none was created under that name.
+	 */
+	@SuppressWarnings("unchecked")
+	public <K> Optional<JQMLFilterableListViewModel<K>> getFilterableListViewModel(final String name) {
+		return Optional.ofNullable((JQMLFilterableListViewModel<K>) filterableListViewModels.get(name));
+	}
+
 	void reset() {
 		singletonModels.clear();
 		listModels.clear();
 		listViewModels.clear();
+		filterableListViewModels.clear();
 		modelNames.clear();
 	}
 
@@ -179,6 +196,28 @@ public class MockJQMLModelFactory implements JQMLModelFactory {
 			final SelectionMode mode, final PutMode putMode) {
 		final JQMLListViewModel<K> model = new JQMLListViewModel<>(modelName, keySet, app, mode, putMode);
 		listViewModels.put(modelName, model);
+		return model;
+	}
+
+	@Override
+	@QtThread()
+	public <K extends Enum<K>> JQMLFilterableListViewModel<K> createFilterableListViewModel(final String modelName,
+			final Class<K> keyClass, final SelectionMode mode, final PutMode putMode, final K idKey,
+			final Collection<K> matchKeys) {
+		final ImmutableSet<K> userKeys = ImmutableSet.copyOf(EnumSet.allOf(keyClass));
+		return createFilterableListViewModel(modelName, userKeys, mode, putMode, idKey, matchKeys);
+	}
+
+	@Override
+	@QtThread()
+	public <K> JQMLFilterableListViewModel<K> createFilterableListViewModel(final String modelName,
+			final ImmutableSet<K> keySet, final SelectionMode mode, final PutMode putMode, final K idKey,
+			final Collection<K> matchKeys) {
+		// The wrapper creates its inner view model through this factory, so getListViewModel(name) resolves it. Also
+		// retain the wrapper so getFilterableListViewModel(name) can drive the filter in tests.
+		final JQMLFilterableListViewModel<K> model =
+				new JQMLFilterableListViewModel<>(modelName, keySet, app, mode, putMode, idKey, matchKeys);
+		filterableListViewModels.put(modelName, model);
 		return model;
 	}
 

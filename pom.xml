@@ -27,7 +27,7 @@
 
 	<groupId>com.github.sdankbar.jaqumal</groupId>
 	<artifactId>parent</artifactId>
-	<version>0.5.7</version>
+	<version>0.5.8-SNAPSHOT</version>
 	<packaging>pom</packaging>
 
 	<name>Jaqumal</name>

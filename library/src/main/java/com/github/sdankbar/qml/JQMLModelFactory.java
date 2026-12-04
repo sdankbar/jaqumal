@@ -24,6 +24,7 @@ package com.github.sdankbar.qml;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 
@@ -32,6 +33,7 @@ import com.github.sdankbar.qml.exceptions.QMLThreadingException;
 import com.github.sdankbar.qml.models.AbstractJQMLMapModel.PutMode;
 import com.github.sdankbar.qml.models.JQMLMapPool;
 import com.github.sdankbar.qml.models.flat_tree.JQMLFlatTreeModel;
+import com.github.sdankbar.qml.models.list.JQMLFilterableListViewModel;
 import com.github.sdankbar.qml.models.list.JQMLListModel;
 import com.github.sdankbar.qml.models.list.JQMLListViewModel;
 import com.github.sdankbar.qml.models.list.JQMLListViewModel.SelectionMode;
@@ -196,6 +198,41 @@ public interface JQMLModelFactory {
 	@QtThread
 	<K> JQMLListViewModel<K> createListViewModel(final String modelName, final ImmutableSet<K> keySet,
 			final SelectionMode mode, final PutMode putMode);
+
+	/**
+	 * Creates a new list view model with built-in type-to-filter support. The default filter matches filter text
+	 * (case-insensitive substring, '*' wildcard) against any of matchKeys. Selection is tracked by idKey across the
+	 * filter, so selections hidden by the filter are preserved.
+	 *
+	 * @param modelName Name of the model. Must be unique.
+	 * @param keyClass  Class of the Enum used as the model's key. Must contain "is_selected".
+	 * @param mode      The selection mode.
+	 * @param putMode   Specifies how put operations behave.
+	 * @param idKey     Role whose value uniquely identifies a row; used to track selection across filtering.
+	 * @param matchKeys Roles tested against the filter text; a row matches if any value matches.
+	 * @return The new model.
+	 */
+	@QtThread
+	<K extends Enum<K>> JQMLFilterableListViewModel<K> createFilterableListViewModel(final String modelName,
+			final Class<K> keyClass, final SelectionMode mode, final PutMode putMode, final K idKey,
+			final Collection<K> matchKeys);
+
+	/**
+	 * Creates a new list view model with built-in type-to-filter support. See
+	 * {@link #createFilterableListViewModel(String, Class, SelectionMode, PutMode, Object, Collection)}.
+	 *
+	 * @param modelName Name of the model. Must be unique.
+	 * @param keySet    The set of keys. Must contain "is_selected".
+	 * @param mode      The selection mode.
+	 * @param putMode   Specifies how put operations behave.
+	 * @param idKey     Role whose value uniquely identifies a row.
+	 * @param matchKeys Roles tested against the filter text.
+	 * @return The new model.
+	 */
+	@QtThread
+	<K> JQMLFilterableListViewModel<K> createFilterableListViewModel(final String modelName,
+			final ImmutableSet<K> keySet, final SelectionMode mode, final PutMode putMode, final K idKey,
+			final Collection<K> matchKeys);
 
 	@QtThread
 	<K extends Enum<K>> JQMLTableModel<K> createTableModel(final String name, final Class<K> enumClass,

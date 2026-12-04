@@ -21,7 +21,14 @@
 # THE SOFTWARE.
 #
 
-qmake -v
-qmake ./Jaqumal.pro -spec linux-g++
-make qmake_all
-make -j
+qmake -v || exit 1
+qmake ./Jaqumal.pro -spec linux-g++ || exit 1
+make qmake_all || exit 1
+make -j || exit 1
+cp libs/libJaqumal.so ../resources/linux-x86-64 || exit 1
+# This build step runs in the compile phase, AFTER Maven's process-resources has already copied the
+# (previous) library from src/main/resources into target/classes. Copy the freshly built library straight into
+# target/classes too so the packaged jar picks up THIS build's library instead of the previous build's. Create the
+# directory first: on a fresh clone process-resources has nothing to copy for linux-x86-64, so it does not exist yet.
+mkdir -p ../../../target/classes/linux-x86-64 || exit 1
+cp libs/libJaqumal.so ../../../target/classes/linux-x86-64 || exit 1

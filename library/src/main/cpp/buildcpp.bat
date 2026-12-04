@@ -26,3 +26,7 @@ qmake ./Jaqumal.pro -spec win32-g++ || exit 1
 mingw32-make qmake_all || exit 1
 mingw32-make -j 4 || exit 1
 copy libs\Jaqumal.dll ..\resources\win32-x86-64 || exit 1
+Rem This build step runs in the compile phase, AFTER Maven's process-resources has already copied the
+Rem (previous) dll from src/main/resources into target/classes. Copy the freshly built dll straight into
+Rem target/classes too so the packaged jar picks up THIS build's dll instead of the previous build's.
+if exist ..\..\..\target\classes\win32-x86-64 copy libs\Jaqumal.dll ..\..\..\target\classes\win32-x86-64 || exit 1

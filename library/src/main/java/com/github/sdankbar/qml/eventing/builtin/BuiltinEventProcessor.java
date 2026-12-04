@@ -37,6 +37,15 @@ public interface BuiltinEventProcessor {
 	}
 
 	/**
+	 * Called when a ListFilterChangedEvent is generated.
+	 *
+	 * @param e The BuiltinEvent to handle.
+	 */
+	default void handle(final ListFilterChangedEvent e) {
+		// Empty Implementation
+	}
+
+	/**
 	 * Called when a MouseClickEvent is generated.
 	 *
 	 * @param e The BuiltinEvent to handle.
